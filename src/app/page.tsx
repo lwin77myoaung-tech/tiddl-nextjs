@@ -206,8 +206,6 @@ const App = () => {
               loginUrl={loginUrl}
               timer={timer}
             />
-              )}
-            </div>
           )}
         </main>
         
