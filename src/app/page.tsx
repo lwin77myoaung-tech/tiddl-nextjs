@@ -1,16 +1,17 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { AuthResponse } from '@/types/auth';
-import { ProgressItem } from '@/types/progress';
-import { Config } from '@/types/config';
-import { TidalResource } from '@/types/tidal';
-import { getDeviceAuth, getToken, refreshToken } from '@/lib/auth';
-import { tidalResourceFromString } from '@/lib/utils';
-import { downloadAlbum, downloadPlaylist, downloadArtist, downloadTrack } from '@/lib/download';
-import Settings from '@/components/Settings';
-import Progress from '@/components/Progress';
-import UrlInput from '@/components/UrlInput';
+import { getDeviceAuth, getToken, refreshToken } from '../lib/auth';
+import { tidalResourceFromString } from '../lib/utils';
+import { downloadAlbum, downloadPlaylist, downloadArtist, downloadTrack } from '../lib/download';
+import { AuthResponse } from '../types/auth';
+import { ProgressItem } from '../types/progress';
+import { Config } from '../types/config';
+import { TidalResource } from '../types/tidal';
+import Settings from '../components/Settings';
+import Progress from '../components/Progress';
+import UrlInput from '../components/UrlInput';
+import './globals.css';
 
 const App = () => {
     const [url, setUrl] = useState('');
@@ -38,17 +39,18 @@ const App = () => {
 
     const selectDirectory = async () => {
         try {
-            const handle = await window.showDirectoryPicker();
+            // Fix: Cast window to `any` to access the experimental showDirectoryPicker API.
+            const handle = await (window as any).showDirectoryPicker();
             setDirHandle(handle);
         } catch (error) {
             console.error("Failed to select directory:", error);
         }
     };
 
-    const handleLogout = () => {
+    const handleLogout = useCallback(() => {
         setAuth(null);
         localStorage.removeItem('auth');
-    };
+    }, []);
 
     const handleRefreshToken = useCallback(async (refreshTokenValue: string | undefined) => {
         if (!refreshTokenValue) {
@@ -71,7 +73,7 @@ const App = () => {
             console.error('Failed to refresh token', error);
             handleLogout();
         }
-    }, []);
+    }, [handleLogout]);
 
     useEffect(() => {
         const storedAuth = localStorage.getItem('auth');
@@ -116,6 +118,9 @@ const App = () => {
 
         setTimeout(() => {
             clearInterval(poll);
+            if (!auth) {
+                setShowLogin(false);
+            }
         }, deviceAuth.expiresIn * 1000);
     };
 
@@ -158,53 +163,70 @@ const App = () => {
         }
     };
 
-    return (
-        <div className="container">
-            <div className="top-right-actions">
-                {auth && (
-                    <>
-                        <button onClick={() => handleRefreshToken(auth.refresh_token!)} className="button">Refresh Token</button>
-                    </>
-                )}
-                <div className="settings-icon" onClick={() => setIsSettingsOpen(true)}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-settings">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
-                </div>
-            </div>
-            <h1>Tiddl-NextJS</h1>
-            {auth ? (
+  return (
+    <div className="min-h-screen text-slate-200 flex flex-col">
+      <div className="container mx-auto max-w-3xl px-4 relative flex flex-col flex-grow">
+        <div className="top-right-actions">
+            {auth && (
                 <>
-                    <UrlInput url={url} onUrlChange={setUrl} onDownload={handleDownload} onSelectDirectory={selectDirectory} dirHandle={dirHandle} />
-                    <Progress items={progress} />
-                    <div className="logout-button-container">
-                        <button onClick={handleLogout} className="button">Logout</button>
-                    </div>
-                </>
-            ) : (
-                <>
-                    <div className="login-container">
-                        <button onClick={handleLogin} className="button">Login</button>
-                        {showLogin && (
-                            <div className="login-prompt">
-                                <h2>Login with Tidal</h2>
-                                <p>Click the button below to open the login page:</p>
-                                <a href={`https://${loginUrl}`} target="_blank" rel="noopener noreferrer" className="button login-prompt-link"><strong>Click to Authenticate</strong></a>
-                                <p>Expires in: {Math.floor(timer / 60)}:{(timer % 60).toString().padStart(2, '0')}</p>
-                            </div>
-                        )}
-                    </div>
+                    <button onClick={() => handleRefreshToken(auth.refresh_token!)} className="button">Refresh Token</button>
                 </>
             )}
-            <Settings
-                isOpen={isSettingsOpen}
-                onClose={() => setIsSettingsOpen(false)}
-                config={config}
-                onConfigChange={handleConfigChange}
-            />
+            <div className="settings-icon" onClick={() => setIsSettingsOpen(true)}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-settings">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </div>
         </div>
-    );
+
+         <header className="py-4">
+            <h1 className="text-[2.5rem] font-bold mb-4 text-center">Tiddl Next.js</h1>
+        </header>
+        
+        <main className="mb-16 md:mb-20">
+          {auth ? (
+            <>
+              <UrlInput
+                url={url}
+                onUrlChange={setUrl}
+                onDownload={handleDownload}
+                onSelectDirectory={selectDirectory}
+                dirHandle={dirHandle}
+              />
+              <Progress items={progress} />
+              <div className="logout-button-container">
+                  <button onClick={handleLogout} className="button">Logout</button>
+              </div>
+            </>
+          ) : (
+            <div className="login-container">
+              {!showLogin && <button onClick={handleLogin} className="button">Login with Tidal</button>}
+              {showLogin && (
+                <div className="login-prompt">
+                  <h2 className="text-3xl font-semibold mb-4 text-center">Login with Tidal</h2>
+                  <p>Click the button below to open the login page:</p>
+                  <a href={`https://${loginUrl}`} target="_blank" rel="noopener noreferrer" className="button login-prompt-link"><strong>Click to Authenticate</strong></a>
+                  <p>Expires in: {Math.floor(timer / 60)}:{(timer % 60).toString().padStart(2, '0')}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+        
+        <Settings
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          config={config}
+          onConfigChange={handleConfigChange}
+        />
+
+        <footer className="text-center border-t border-gray-600 text-gray-400 mt-auto pt-[20px]">
+          <p>© 2025 Xiliourt</p>
+        </footer>
+      </div>
+    </div>
+  );
 };
 
 export default App;
