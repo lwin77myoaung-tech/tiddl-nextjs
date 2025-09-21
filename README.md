@@ -31,6 +31,7 @@ A full client-side browser-based Tidal downloader, with easy authentication supp
 
 ### Missing Features (to be added)
 - Video downloading support
+- Add ffmpeg.wasm support (easy to do, just lazy)
 - Refresh token upon expired token error
 - Extra error handling
   - Catch unexpected Tidal API responses and deal with non 200 status codes
