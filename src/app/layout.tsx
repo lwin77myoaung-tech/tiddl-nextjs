@@ -1,18 +1,11 @@
-import React from 'react';
-import "./globals.css";
-
-
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
-  React.useEffect(() => {
-    document.body.classList.add('dark');
-    return () => {
-      document.body.classList.remove('dark');
-    };
-  }, []);
-
-  return <>{children}</>;
+}>) {
+  return (
+    <html lang="en">
+      <body className={`${inter.className} dark`}>{children}</body>
+    </html>
+  );
 }
