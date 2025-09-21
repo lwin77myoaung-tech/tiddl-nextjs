@@ -11,6 +11,7 @@ import { TidalResource } from '@/types/tidal';
 import Settings from '@/components/Settings';
 import Progress from '@/components/Progress';
 import UrlInput from '@/components/UrlInput';
+import Login from '@/components/Login';
 import './globals.css';
 
 const App = () => {
