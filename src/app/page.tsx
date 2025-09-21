@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getDeviceAuth, getToken, refreshToken } from '@/lib/auth';
-import { tidalResourceFromString } from '@/lib/utils';
-import { downloadAlbum, downloadPlaylist, downloadArtist, downloadTrack } from '@/lib/download';
-import { AuthResponse } from '@/types/auth';
-import { ProgressItem } from '@/types/progress';
-import { Config } from '@/types/config';
-import { TidalResource } from '@/types/tidal';
-import Settings from '@/components/Settings';
-import Progress from '@/components/Progress';
-import UrlInput from '@/components/UrlInput';
+import { getDeviceAuth, getToken, refreshToken } from '../lib/auth';
+import { tidalResourceFromString } from '../lib/utils';
+import { downloadAlbum, downloadPlaylist, downloadArtist, downloadTrack } from '../lib/download';
+import { AuthResponse } from '../types/auth';
+import { ProgressItem } from '../types/progress';
+import { Config } from '../types/config';
+import { TidalResource } from '../types/tidal';
+import Settings from '../components/Settings';
+import Progress from '../components/Progress';
+import UrlInput from '../components/UrlInput';
 import './globals.css';
 
 const App = () => {
@@ -88,14 +88,14 @@ const App = () => {
         }
     }, [handleRefreshToken]);
 
+    // Fix: Use correct type for setInterval handle and fix potential runtime error.
     useEffect(() => {
-        let interval: NodeJS.Timeout;
         if (showLogin && timer > 0) {
-            interval = setInterval(() => {
+            const interval = setInterval(() => {
                 setTimer((prevTimer) => prevTimer - 1);
             }, 1000);
+            return () => clearInterval(interval);
         }
-        return () => clearInterval(interval);
     }, [showLogin, timer]);
 
     const handleLogin = async () => {
